@@ -71,16 +71,17 @@ jobs:
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
-          $signature = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERT_PFX_BASE64)) {
-            'Unsigned: no signing certificate is configured in this repository.'
-          } else {
-            'Signed with the configured Authenticode certificate.'
-          }
-
           @"
           # Win RDP Session Host $version
 
-          Windows 11 x64 installer and portable package for managed same-account RDP sessions.
+          Managed same-account RDP multi-session setup for Windows 10/11 x64.
+
+          ## Highlights
+
+          - Supports Windows 10 x64 2004+ (build 19041+) and Windows 11 x64.
+          - Preserves the existing RDP port and original TermService settings.
+          - Detects offsets for unknown `termsrv.dll` versions and rolls back failed changes.
+          - Includes an optional startup repair task.
 
           ## Install
 
@@ -95,16 +96,6 @@ jobs:
           - `WinRdpSessionHost-$version-x64-setup.exe`: recommended installer
           - `WinRdpSessionHost-$version-x64-portable.zip`: unpack to a NetworkService-readable directory
           - `SHA256SUMS.txt`: SHA-256 checksums
-
-          ## Signature
-
-          $signature
-
-          ## Verification
-
-          - Native x64 build and RDPWrap exports verified by GitHub Actions.
-          - Release package compiled and checked on Windows.
-          - Same-account two-session RDP login is a manual post-install check.
           "@ | Set-Content -LiteralPath 'release-notes.md' -Encoding utf8
 
       - name: Publish GitHub release

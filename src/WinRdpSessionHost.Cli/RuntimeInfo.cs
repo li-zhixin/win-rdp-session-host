@@ -37,10 +37,11 @@ internal static class RuntimeInfo
                 "This release supports x64 Windows only.");
         }
 
-        if (Environment.OSVersion.Version.Build < 22000)
+        if (Environment.OSVersion.Version.Build < 19041)
         {
             throw new PlatformNotSupportedException(
-                "This release supports Windows 11 x64 (build 22000 or newer).");
+                "This release supports Windows 10 x64 (build 19041 or newer) " +
+                "and Windows 11 x64.");
         }
     }
 
@@ -62,7 +63,11 @@ internal static class RuntimeInfo
     public static string GetWindowsDescription()
     {
         var version = Environment.OSVersion.Version;
-        var name = version.Build >= 22000 ? "Windows 11" : "Windows";
+        var name = version.Build >= 22000
+            ? "Windows 11"
+            : version.Build >= 19041
+                ? "Windows 10"
+                : "Windows";
         var architecture = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
         return $"{name} {architecture} (build {version.Build})";
     }

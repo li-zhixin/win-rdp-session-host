@@ -112,6 +112,7 @@ Copy-Item -LiteralPath (Join-Path $artifactsRoot 'native\RDPWrapOffsetFinder.exe
 Copy-Item -LiteralPath (Join-Path $repoRoot 'config\rdpwrap.base.ini') `
     -Destination (Join-Path $stageDirectory 'rdpwrap.base.ini')
 Copy-Item -LiteralPath (Join-Path $repoRoot 'README.md') -Destination $stageDirectory
+Copy-Item -LiteralPath (Join-Path $repoRoot 'README.zh-CN.md') -Destination $stageDirectory
 Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination $stageDirectory
 Copy-Item -LiteralPath (Join-Path $repoRoot 'THIRD_PARTY_NOTICES.md') -Destination $stageDirectory
 Copy-Item -LiteralPath (Join-Path $repoRoot 'licenses') `

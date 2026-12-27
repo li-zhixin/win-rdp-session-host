@@ -36,7 +36,7 @@ WizardStyle=modern
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.22000
+MinVersion=10.0.19041
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
@@ -62,7 +62,7 @@ Source: "{#StageDir}\rdpwrap.base.ini"; Flags: dontcopy noencryption
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion onlyifdoesntexist recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\使用说明"; Filename: "{app}\README.md"
+Name: "{group}\使用说明"; Filename: "{app}\README.zh-CN.md"
 Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"
 
 [UninstallDelete]
