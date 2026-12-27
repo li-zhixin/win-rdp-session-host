@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build release artifacts
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content -LiteralPath 'Directory.Build.props'
+          $version = $props.Project.PropertyGroup.Version
+          & '.\scripts\Package-Release.ps1' -Version $version
+
+      - name: Verify native exports
+        shell: pwsh
+        run: |
+          $dumpbin = Get-ChildItem `
+            -Path "${env:ProgramFiles}\Microsoft Visual Studio" `
+            -Filter dumpbin.exe `
+            -Recurse `
+            -ErrorAction Stop |
+            Where-Object { $_.FullName -match '\\Hostx64\\x64\\dumpbin\.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $dumpbin) {
+            throw 'dumpbin.exe was not found.'
+          }
+
+          $exports = & $dumpbin.FullName /exports `
+            '.\artifacts\staging\WinRdpSessionHost\RDPWrap.dll'
+          if ($LASTEXITCODE -ne 0) {
+            throw "dumpbin failed with exit code $LASTEXITCODE."
+          }
+          $text = $exports -join "`n"
+          foreach ($name in @('ServiceMain', 'SvchostPushServiceGlobals')) {
+            if ($text -notmatch "\b$name\b") {
+              throw "RDPWrap.dll is missing export $name."
+            }
+          }
+
+      - name: Smoke test CLI
+        shell: pwsh
+        run: |
+          $cli = '.\artifacts\staging\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
+          $version = (& $cli version).Trim()
+          if ($LASTEXITCODE -ne 0) {
+            throw 'CLI version command failed.'
+          }
+
+          $json = & $cli status --json
+          if ($LASTEXITCODE -ne 0) {
+            throw 'CLI status command failed.'
+          }
+          $status = $json | ConvertFrom-Json
+          if ($status.productVersion -ne $version) {
+            throw 'CLI status reported a mismatched version.'
+          }
+          if (-not $status.rdpPort) {
+            throw 'CLI status did not report an RDP port.'
+          }
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-rdp-session-host-windows-x64
+          path: artifacts/release/*
+          if-no-files-found: error

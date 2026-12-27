@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+    env:
+      WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build signed or unsigned release
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $version = $tag.TrimStart('v')
+
+          [xml]$props = Get-Content -LiteralPath 'Directory.Build.props'
+          $projectVersion = $props.Project.PropertyGroup.Version
+          if ($projectVersion -ne $version) {
+            throw "Tag version '$version' does not match Directory.Build.props '$projectVersion'."
+          }
+
+          & '.\scripts\Package-Release.ps1' -Version $version -SignIfConfigured
+
+      - name: Verify packaged CLI
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $version = $tag.TrimStart('v')
+          $cli = '.\artifacts\staging\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
+          $reported = (& $cli version).Trim()
+          if ($LASTEXITCODE -ne 0 -or $reported -ne $version) {
+            throw "Packaged CLI version check failed: $reported"
+          }
+
+          $json = & $cli status --json
+          if ($LASTEXITCODE -ne 0) {
+            throw 'CLI status smoke test failed.'
+          }
+          $null = $json | ConvertFrom-Json
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-rdp-session-host-${{ github.ref_name }}
+          path: artifacts/release/*
+          if-no-files-found: error
+
+      - name: Create release notes
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $signature = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERT_PFX_BASE64)) {
+            'Unsigned: no signing certificate is configured in this repository.'
+          } else {
+            'Signed with the configured Authenticode certificate.'
+          }
+
+          @"
+          # Win RDP Session Host $version
+
+          Windows 11 x64 installer and portable package for managed same-account RDP sessions.
+
+          ## Install
+
+          1. Download `WinRdpSessionHost-$version-x64-setup.exe`.
+          2. Run as administrator.
+          3. `TermService` restarts during installation. Active RDP clients disconnect.
+
+          Existing RDP ports are preserved. Installation state and logs are stored under `C:\ProgramData\WinRdpSessionHost`.
+
+          ## Downloads
+
+          - `WinRdpSessionHost-$version-x64-setup.exe`: recommended installer
+          - `WinRdpSessionHost-$version-x64-portable.zip`: unpack to a NetworkService-readable directory
+          - `SHA256SUMS.txt`: SHA-256 checksums
+
+          ## Signature
+
+          $signature
+
+          ## Verification
+
+          - Native x64 build and RDPWrap exports verified by GitHub Actions.
+          - Release package compiled and checked on Windows.
+          - Same-account two-session RDP login is a manual post-install check.
+          "@ | Set-Content -LiteralPath 'release-notes.md' -Encoding utf8
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $files = @(
+            Get-ChildItem -LiteralPath '.\artifacts\release' -File |
+              ForEach-Object FullName
+          )
+          gh release create $tag @files `
+            --title "Win RDP Session Host $tag" `
+            --notes-file '.\release-notes.md' `
+            --verify-tag

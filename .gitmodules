@@ -1,0 +1,6 @@
+[submodule "deps/rdpwrap"]
+	path = deps/rdpwrap
+	url = https://github.com/stascorp/rdpwrap.git
+[submodule "deps/RDPWrapOffsetFinder"]
+	path = deps/RDPWrapOffsetFinder
+	url = https://github.com/llccd/RDPWrapOffsetFinder.git
