@@ -71,8 +71,8 @@ jobs:
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
-          @"
-          # Win RDP Session Host $version
+          $notes = @'
+          # Win RDP Session Host __VERSION__
 
           Managed same-account RDP multi-session setup for Windows 10/11 x64.
 
@@ -85,7 +85,7 @@ jobs:
 
           ## Install
 
-          1. Download `WinRdpSessionHost-$version-x64-setup.exe`.
+          1. Download `WinRdpSessionHost-__VERSION__-x64-setup.exe`.
           2. Run as administrator.
           3. `TermService` restarts during installation. Active RDP clients disconnect.
 
@@ -93,10 +93,12 @@ jobs:
 
           ## Downloads
 
-          - `WinRdpSessionHost-$version-x64-setup.exe`: recommended installer
-          - `WinRdpSessionHost-$version-x64-portable.zip`: unpack to a NetworkService-readable directory
+          - `WinRdpSessionHost-__VERSION__-x64-setup.exe`: recommended installer
+          - `WinRdpSessionHost-__VERSION__-x64-portable.zip`: unpack to a NetworkService-readable directory
           - `SHA256SUMS.txt`: SHA-256 checksums
-          "@ | Set-Content -LiteralPath 'release-notes.md' -Encoding utf8
+          '@
+          $notes.Replace('__VERSION__', $version) |
+            Set-Content -LiteralPath 'release-notes.md' -Encoding utf8
 
       - name: Publish GitHub release
         shell: pwsh
