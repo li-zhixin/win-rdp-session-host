@@ -56,6 +56,23 @@ $cli = 'C:\Program Files\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
 - 检测到其他 RDP Wrapper 占用 `ServiceDll` 时拒绝覆盖。
 - 安装目录必须能被 `NetworkService` 读取；便携包不要解压到用户目录。
 
+## 同机连接
+
+Windows 自带的 `mstsc /v:127.0.0.1` 会拦截本机回环连接并提示：
+
+> Your computer could not connect to another console session on the remote computer because you already have a console session in progress.
+
+该提示来自 Microsoft RDP 客户端的回环检查。本机连接请改用 FreeRDP。以下是 Chocolatey 便携包示例：
+
+```powershell
+choco install freerdp.portable -y
+$cli = 'C:\Program Files\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
+$port = (& $cli status --json | ConvertFrom-Json).rdpPort
+wfreerdp "/v:127.0.0.1:$port" "/u:$env:USERNAME" /cert:ignore /w:1920 /h:1080
+```
+
+按提示输入 Windows 账号密码。`wfreerdp` 默认会打开窗口。需要无人值守、不抢焦点时，请在隐藏的 Win32 桌面或后台宿主进程中启动。
+
 ## 更新与卸载
 
 Windows 更新后运行 `repair --if-needed`。未知版本的 `termsrv.dll` 如果无法找到全部偏移，修复会在修改服务前停止。

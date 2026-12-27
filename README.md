@@ -56,6 +56,23 @@ Files:
 - Refuses to overwrite another RDP Wrapper already set as `ServiceDll`.
 - The install directory must be readable by `NetworkService`. Do not extract the portable package under a user profile.
 
+## Same-machine connections
+
+Windows `mstsc /v:127.0.0.1` blocks loopback connections with:
+
+> Your computer could not connect to another console session on the remote computer because you already have a console session in progress.
+
+This message comes from the Microsoft RDP client's loopback check. Use FreeRDP for a same-machine session. Example using Chocolatey's portable package:
+
+```powershell
+choco install freerdp.portable -y
+$cli = 'C:\Program Files\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
+$port = (& $cli status --json | ConvertFrom-Json).rdpPort
+wfreerdp "/v:127.0.0.1:$port" "/u:$env:USERNAME" /cert:ignore /w:1920 /h:1080
+```
+
+Enter the Windows account password when prompted. `wfreerdp` opens a window by default. For unattended, no-focus operation, start it on a hidden Win32 desktop or from a background host process.
+
 ## Updates and uninstall
 
 After a Windows update, run `repair --if-needed`. If an unknown `termsrv.dll` version cannot provide every required offset, repair stops before changing the service.
