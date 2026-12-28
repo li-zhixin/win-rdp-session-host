@@ -68,7 +68,12 @@ Windows 自带的 `mstsc /v:127.0.0.1` 会拦截本机回环连接并提示：
 choco install freerdp.portable -y
 $cli = 'C:\Program Files\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
 $port = (& $cli status --json | ConvertFrom-Json).rdpPort
-wfreerdp "/v:127.0.0.1:$port" "/u:$env:USERNAME" /cert:ignore /w:1920 /h:1080
+$account = whoami.exe /upn 2>$null
+if ($LASTEXITCODE -ne 0 -or -not $account) {
+    $account = whoami.exe
+}
+
+wfreerdp "/v:127.0.0.1:$port" "/u:$account" /cert:ignore /f -floatbar
 ```
 
 按提示输入 Windows 账号密码。`wfreerdp` 默认会打开窗口。需要无人值守、不抢焦点时，请在隐藏的 Win32 桌面或后台宿主进程中启动。
