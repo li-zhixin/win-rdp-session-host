@@ -68,7 +68,12 @@ This message comes from the Microsoft RDP client's loopback check. Use FreeRDP f
 choco install freerdp.portable -y
 $cli = 'C:\Program Files\WinRdpSessionHost\WinRdpSessionHost.Cli.exe'
 $port = (& $cli status --json | ConvertFrom-Json).rdpPort
-wfreerdp "/v:127.0.0.1:$port" "/u:$env:USERNAME" /cert:ignore /w:1920 /h:1080
+$account = whoami.exe /upn 2>$null
+if ($LASTEXITCODE -ne 0 -or -not $account) {
+    $account = whoami.exe
+}
+
+wfreerdp "/v:127.0.0.1:$port" "/u:$account" /cert:ignore /f -floatbar
 ```
 
 Enter the Windows account password when prompted. `wfreerdp` opens a window by default. For unattended, no-focus operation, start it on a hidden Win32 desktop or from a background host process.
